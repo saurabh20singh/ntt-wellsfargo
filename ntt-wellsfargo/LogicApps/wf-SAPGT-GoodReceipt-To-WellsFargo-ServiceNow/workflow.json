@@ -1,0 +1,790 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "actions": {
+      "Initialize_variables": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "varSAPResponseData",
+              "type": "object"
+            }
+          ]
+        },
+        "runAfter": {}
+      },
+      "Scope_SAP": {
+        "type": "Scope",
+        "actions": {
+          "HTTP_SAP_Goods_Receipt_APIM_GET": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('SAP_Receipt_BaseUrl')",
+              "method": "GET",
+              "headers": {
+                "Ocp-Apim-Subscription-Key": "@{appsetting('Ocp-Apim-Subscription-Key')}",
+                "Accept": "application/json",
+                "GroupId": "WFGO",
+                "DocDate": "2018-12-12T00:00:00",
+                "Authorization": "Bearer @{body('Parse_SAP_Access_Token')?['access_token']}"
+              }
+            },
+            "runAfter": {
+              "Parse_SAP_Access_Token": [
+                "SUCCEEDED"
+              ]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Set_variable_SAP_Response_Data": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "varSAPResponseData",
+              "value": "@body('HTTP_SAP_Goods_Receipt_APIM_GET')"
+            },
+            "runAfter": {
+              "HTTP_SAP_Goods_Receipt_APIM_GET": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_SAP_Response": {
+            "type": "Compose",
+            "inputs": "@json(\n\n\nreplace(\n  string(variables('varSAPResponseData')),\n  '\"to_serial\":\"\"',\n  '\"to_serial\":{\"GoodsmvtSerial\":[]}'\n))\n",
+            "runAfter": {
+              "Set_variable_SAP_Response_Data": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Parse_JSON": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@outputs('Compose_SAP_Response')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "Goodsmvt": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "ValSalesOrd": {
+                          "type": "string"
+                        },
+                        "ValSOrdItem": {
+                          "type": "string"
+                        },
+                        "Customer": {
+                          "type": "string"
+                        },
+                        "AssetNo": {
+                          "type": "string"
+                        },
+                        "TrEvType": {
+                          "type": "string"
+                        },
+                        "MultAccAss": {
+                          "type": "string"
+                        },
+                        "MvtInd": {
+                          "type": "string"
+                        },
+                        "GrIrSlip": {
+                          "type": "string"
+                        },
+                        "MvtTypText": {
+                          "type": "string"
+                        },
+                        "PoItem": {
+                          "type": "string"
+                        },
+                        "Costcenter": {
+                          "type": "string"
+                        },
+                        "HeadText": {
+                          "type": "string"
+                        },
+                        "MoveReas": {
+                          "type": "string"
+                        },
+                        "Network": {
+                          "type": "string"
+                        },
+                        "Currency": {
+                          "type": "string"
+                        },
+                        "ConsPosting": {
+                          "type": "string"
+                        },
+                        "CustPoNum": {
+                          "type": "string"
+                        },
+                        "SalesOrd": {
+                          "type": "string"
+                        },
+                        "IntCounter": {
+                          "type": "string"
+                        },
+                        "GrQtyOrdUn": {
+                          "type": "string"
+                        },
+                        "Order": {
+                          "type": "string"
+                        },
+                        "PoNumber": {
+                          "type": "string"
+                        },
+                        "MatDoc": {
+                          "type": "string"
+                        },
+                        "Sloc": {
+                          "type": "string"
+                        },
+                        "PlantName": {
+                          "type": "string"
+                        },
+                        "ValType": {
+                          "type": "string"
+                        },
+                        "MfrPartNo": {
+                          "type": "string"
+                        },
+                        "to_serial": {
+                          "type": "object",
+                          "properties": {
+                            "GoodsmvtSerial": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "Serialno": {
+                                    "type": "string"
+                                  },
+                                  "Equipment": {
+                                    "type": "string"
+                                  },
+                                  "MatItem": {
+                                    "type": "string"
+                                  },
+                                  "MatDoc": {
+                                    "type": "string"
+                                  },
+                                  "DocYear": {
+                                    "type": "string"
+                                  },
+                                  "LongSernr": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "Serialno",
+                                  "Equipment",
+                                  "MatItem",
+                                  "MatDoc",
+                                  "DocYear",
+                                  "LongSernr"
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "XAutoCre": {
+                          "type": "string"
+                        },
+                        "MatItem": {
+                          "type": "string"
+                        },
+                        "MatDesc": {
+                          "type": "string"
+                        },
+                        "SpecStock": {
+                          "type": "string"
+                        },
+                        "ResItem": {
+                          "type": "string"
+                        },
+                        "DocDate": {
+                          "type": "string"
+                        },
+                        "EntryQnt": {
+                          "type": "string"
+                        },
+                        "AmountLc": {
+                          "type": "string"
+                        },
+                        "PoPrQnt": {
+                          "type": "string"
+                        },
+                        "OrderprUn": {
+                          "type": "string"
+                        },
+                        "MatYear": {
+                          "type": "string"
+                        },
+                        "Plant": {
+                          "type": "string"
+                        },
+                        "Batch": {
+                          "type": "string"
+                        },
+                        "OrigLineItm": {
+                          "type": "string"
+                        },
+                        "ReceiptInd": {
+                          "type": "string"
+                        },
+                        "EntryTime": {
+                          "type": "string"
+                        },
+                        "SchedLine": {
+                          "type": "string"
+                        },
+                        "ExtPoAmt": {
+                          "type": "string"
+                        },
+                        "RoutNum": {
+                          "type": "string"
+                        },
+                        "SlsValVat": {
+                          "type": "string"
+                        },
+                        "Quantity": {
+                          "type": "string"
+                        },
+                        "RefDoc": {
+                          "type": "string"
+                        },
+                        "Material": {
+                          "type": "string"
+                        },
+                        "MoveType": {
+                          "type": "string"
+                        },
+                        "Vendor": {
+                          "type": "string"
+                        },
+                        "EntryUom": {
+                          "type": "string"
+                        },
+                        "GroupId": {
+                          "type": "string"
+                        },
+                        "PoUom": {
+                          "type": "string"
+                        },
+                        "SubNumber": {
+                          "type": "string"
+                        },
+                        "Uom": {
+                          "type": "string"
+                        },
+                        "ExtSlsVal": {
+                          "type": "string"
+                        },
+                        "Username": {
+                          "type": "string"
+                        },
+                        "DrCrInd": {
+                          "type": "string"
+                        },
+                        "EntryDate": {
+                          "type": "string"
+                        },
+                        "WbsElem": {
+                          "type": "string"
+                        },
+                        "SOrdItem": {
+                          "type": "string"
+                        },
+                        "PostDate": {
+                          "type": "string"
+                        },
+                        "ReservNo": {
+                          "type": "string"
+                        },
+                        "CompanyCode": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ValSalesOrd",
+                        "ValSOrdItem",
+                        "Customer",
+                        "AssetNo",
+                        "TrEvType",
+                        "MultAccAss",
+                        "MvtInd",
+                        "GrIrSlip",
+                        "MvtTypText",
+                        "PoItem",
+                        "Costcenter",
+                        "HeadText",
+                        "MoveReas",
+                        "Network",
+                        "Currency",
+                        "ConsPosting",
+                        "CustPoNum",
+                        "SalesOrd",
+                        "IntCounter",
+                        "GrQtyOrdUn",
+                        "Order",
+                        "PoNumber",
+                        "MatDoc",
+                        "Sloc",
+                        "PlantName",
+                        "ValType",
+                        "MfrPartNo",
+                        "to_serial",
+                        "XAutoCre",
+                        "MatItem",
+                        "MatDesc",
+                        "SpecStock",
+                        "ResItem",
+                        "DocDate",
+                        "EntryQnt",
+                        "AmountLc",
+                        "PoPrQnt",
+                        "OrderprUn",
+                        "MatYear",
+                        "Plant",
+                        "Batch",
+                        "OrigLineItm",
+                        "ReceiptInd",
+                        "EntryTime",
+                        "SchedLine",
+                        "ExtPoAmt",
+                        "RoutNum",
+                        "SlsValVat",
+                        "Quantity",
+                        "RefDoc",
+                        "Material",
+                        "MoveType",
+                        "Vendor",
+                        "EntryUom",
+                        "GroupId",
+                        "PoUom",
+                        "SubNumber",
+                        "Uom",
+                        "ExtSlsVal",
+                        "Username",
+                        "DrCrInd",
+                        "EntryDate",
+                        "WbsElem",
+                        "SOrdItem",
+                        "PostDate",
+                        "ReservNo",
+                        "CompanyCode"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Compose_SAP_Response": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Condition_SAP_Result_length": {
+            "type": "If",
+            "expression": {
+              "and": [
+                {
+                  "greater": [
+                    "@length(string(body('Parse_JSON_Final')?['GoodsmvtSet']?['Goodsmvt']))",
+                    2
+                  ]
+                }
+              ]
+            },
+            "actions": {
+              "Transform_SAP_Response_To_WellsFargo_Request": {
+                "type": "Liquid",
+                "kind": "JsonToJson",
+                "inputs": {
+                  "content": "@body('Parse_JSON_Final')",
+                  "map": {
+                    "source": "LogicApp",
+                    "name": "SAPGRNResponseToWellsFargoEquipmentRequest.liquid"
+                  }
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            },
+            "runAfter": {
+              "Parse_JSON_Final": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "HTTP_SAP_GET_Access_Token": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('APIM-Access-TokenURL')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/x-www-form-urlencoded"
+              },
+              "body": "@appsetting('APIM-Access-Token-Credential')"
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Parse_SAP_Access_Token": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('HTTP_SAP_GET_Access_Token')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "access_token": {
+                    "type": "string"
+                  },
+                  "token_type": {
+                    "type": "string"
+                  },
+                  "expires_in": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "HTTP_SAP_GET_Access_Token": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Normalize_JSON": {
+            "type": "Compose",
+            "inputs": "@if(  greater(length(string(body('Parse_JSON')?['GoodsmvtSet'])), 2),\n array(body('Parse_JSON')?['GoodsmvtSet']?['Goodsmvt']),\n  ''\n)",
+            "runAfter": {
+              "Parse_JSON": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Parse_JSON_Final": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": {
+                "GoodsmvtSet": {
+                  "Goodsmvt": "@if(empty(body('Transform_SAP_Response_To_Required_JSON')),json('[]'),body('Transform_SAP_Response_To_Required_JSON'))"
+                }
+              },
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "GoodsmvtSet": {
+                    "type": "object",
+                    "properties": {
+                      "Goodsmvt": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "CustPoNum": {
+                              "type": "string"
+                            },
+                            "PoItem": {
+                              "type": "string"
+                            },
+                            "MfrPartNo": {
+                              "type": "string"
+                            },
+                            "to_serial": {
+                              "type": "object",
+                              "properties": {
+                                "GoodsmvtSerial": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "Serialno": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "Serialno"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "required": [
+                            "CustPoNum",
+                            "PoItem",
+                            "MfrPartNo",
+                            "to_serial"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Transform_SAP_Response_To_Required_JSON": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Transform_SAP_Response_To_Required_JSON": {
+            "type": "Liquid",
+            "kind": "JsonToJson",
+            "inputs": {
+              "content": "@outputs('Compose_Normalize_JSON')",
+              "map": {
+                "source": "LogicApp",
+                "name": "SAPGRNResponseToNormalizeRequiredJson.liquid"
+              }
+            },
+            "runAfter": {
+              "Compose_Normalize_JSON": [
+                "SUCCEEDED"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Initialize_variables": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Terminate_SAP": {
+        "type": "Terminate",
+        "inputs": {
+          "runStatus": "Failed",
+          "runError": {
+            "message": "SAP Request Failed"
+          }
+        },
+        "runAfter": {
+          "Publish_SAP_Error_Message": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Publish_SAP_Error_Message": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "entityName": "error-topic",
+            "message": {
+              "contentData": {
+                "ErrorNotification": {
+                  "CompanyReference": "NTT LTD",
+                  "MessageID": "@{workflow()?['run']?['name']}",
+                  "Platform": "Azure LogicApp Standard",
+                  "DocumentType": "Error Notifcation",
+                  "DocumentReference": "@{workflow()?['run']?['name']}",
+                  "LineItemNumber": "",
+                  "ProcessReference": "",
+                  "Interface": "@{workflow()?['name']}-workflow",
+                  "TransactionDate": "@{utcNow('yyyy-MM-ddTHH:mm:ss.fff')}",
+                  "Severity": "Error",
+                  "SubmissionDate": "@{utcNow('yyyy-MM-ddTHH:mm:ss.fff')}",
+                  "PurgeDate": "@{addDays(utcNow(), 60, 'yyyy-MM-ddTHH:mm:ss.fff')}",
+                  "Detail": "Error occured while getting equipment details from SAP",
+                  "Message": "@{coalesce(\nbody('HTTP_SAP_Goods_Receipt_APIM_GET'),\n\t\n    'Error occured while getting equipment details from SAP'\n)}",
+                  "TicketingSystem": "",
+                  "TicketReference": "",
+                  "TicketCreated": "",
+                  "SourceSystemErrorCode": "",
+                  "InternalErrorCode": "",
+                  "OtherReference1": "Exception Type: @{coalesce(\n    body('HTTP_SAP_Goods_Receipt_APIM_GET'),\n    'Error occured while getting equipment details from SAP'\n)}",
+                  "OtherReference2": "LogicApp name: @{workflow()?['name']}",
+                  "OtherReference3": "",
+                  "OtherReference4": "",
+                  "OtherReference5": "",
+                  "OtherReference6": "",
+                  "OtherReference7": "",
+                  "OtherReference8": "",
+                  "OtherReference9": "",
+                  "OtherReference10": "",
+                  "Environment": "@{parameters('Environment')}"
+                }
+              },
+              "contentType": "application/json",
+              "userProperties": {
+                "WorkflowRunId": "@workflow()?['run']?['name']",
+                "WorkflowRunName": "@workflow()?['name']"
+              },
+              "messageId": "@workflow()?['run']?['name']"
+            }
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "sendMessage",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "runAfter": {
+          "Scope_SAP": [
+            "TIMEDOUT",
+            "SKIPPED",
+            "FAILED"
+          ]
+        }
+      },
+      "Scope_Wells_Fargo": {
+        "type": "Scope",
+        "actions": {
+          "Condition": {
+            "type": "If",
+            "expression": {
+              "and": [
+                {
+                  "greater": [
+                    "@if(empty(body('Transform_SAP_Response_To_WellsFargo_Request')),0, length( body('Transform_SAP_Response_To_WellsFargo_Request')?['records']))",
+                    0
+                  ]
+                }
+              ]
+            },
+            "actions": {
+              "Send_To_Wells_Fargo": {
+                "type": "Http",
+                "inputs": {
+                  "uri": "@appsetting('WellsFargo_Equipment_BaseUrl')",
+                  "method": "POST",
+                  "headers": {
+                    "Ocp-Apim-Subscription-Key": "@{appsetting('Ocp-Apim-Subscription-Key')}",
+                    "Content-Type": "application/json"
+                  },
+                  "body": "@body('Transform_SAP_Response_To_WellsFargo_Request')"
+                }
+              },
+              "Compose_Wells_Fargo_Response": {
+                "type": "Compose",
+                "inputs": "@body('Send_To_Wells_Fargo')",
+                "runAfter": {
+                  "Send_To_Wells_Fargo": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            }
+          }
+        },
+        "runAfter": {
+          "Scope_SAP": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Publish_Wells_Fargo_Error_Message": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "entityName": "error-topic",
+            "message": {
+              "contentData": {
+                "ErrorNotification": {
+                  "CompanyReference": "NTT LTD",
+                  "MessageID": "@{workflow()?['run']?['name']}",
+                  "Platform": "Azure LogicApp Standard",
+                  "DocumentType": "Error Notifcation",
+                  "DocumentReference": "@{workflow()?['run']?['name']}",
+                  "LineItemNumber": "",
+                  "ProcessReference": "",
+                  "Interface": "@{workflow()?['name']}-workflow",
+                  "TransactionDate": "@{utcNow('yyyy-MM-ddTHH:mm:ss.fff')}",
+                  "Severity": "Error",
+                  "SubmissionDate": "@{utcNow('yyyy-MM-ddTHH:mm:ss.fff')}",
+                  "PurgeDate": "@{addDays(utcNow(), 60, 'yyyy-MM-ddTHH:mm:ss.fff')}",
+                  "Detail": "Error occured while posting equipment details To Wells Fargo",
+                  "Message": "@{coalesce(body('Send_To_Wells_Fargo')\n,\n    ' Error occured while posting equipment details To Wells Fargo'\n)}",
+                  "TicketingSystem": "",
+                  "TicketReference": "",
+                  "TicketCreated": "",
+                  "SourceSystemErrorCode": "",
+                  "InternalErrorCode": "",
+                  "OtherReference1": "Exception Type: @{coalesce(    body('Send_To_Wells_Fargo'),\n    'Error occured while posting equipment details To Wells Fargo'\n)}",
+                  "OtherReference2": "LogicApp name: @{workflow()?['name']}",
+                  "OtherReference3": "",
+                  "OtherReference4": "",
+                  "OtherReference5": "",
+                  "OtherReference6": "",
+                  "OtherReference7": "",
+                  "OtherReference8": "",
+                  "OtherReference9": "",
+                  "OtherReference10": "",
+                  "Environment": "@{parameters('Environment')}"
+                }
+              },
+              "contentType": "application/json",
+              "userProperties": {
+                "WorkflowRunId": "@workflow()?['run']?['name']",
+                "WorkflowRunName": "@workflow()?['name']"
+              },
+              "messageId": "@workflow()?['run']?['name']"
+            }
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "sendMessage",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "runAfter": {
+          "Scope_Wells_Fargo": [
+            "TIMEDOUT",
+            "SKIPPED",
+            "FAILED"
+          ]
+        }
+      },
+      "Terminate_Wells_Fargo": {
+        "type": "Terminate",
+        "inputs": {
+          "runStatus": "Failed",
+          "runError": {
+            "message": "Wells Fargo Request Failed"
+          }
+        },
+        "runAfter": {
+          "Publish_Wells_Fargo_Error_Message": [
+            "SUCCEEDED"
+          ]
+        }
+      }
+    },
+    "outputs": {},
+    "triggers": {
+      "Recurrence": {
+        "type": "Recurrence",
+        "recurrence": {
+          "interval": 1,
+          "frequency": "Day",
+          "timeZone": "Eastern Standard Time",
+          "schedule": {
+            "hours": [
+              8
+            ]
+          }
+        }
+      }
+    }
+  },
+  "kind": "Stateful"
+}

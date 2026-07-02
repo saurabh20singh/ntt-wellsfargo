@@ -1,0 +1,89 @@
+name: LogicApp Dev CI/CD
+
+on:
+  workflow_dispatch:
+
+env:
+  PROJECT_FILE: ${{ secrets.PROJECT_FILE }}
+  LOGICAPP_NAME: ${{ secrets.LOGICAPP_NAME }}
+  RESOURCE_GROUP: ${{ secrets.RESOURCE_GROUP }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy maps into package and verify contents
+        run: |
+          set -euo pipefail
+          SRC_DIR="${GITHUB_WORKSPACE}/LogicApps/map"
+          DEST_DIR="${GITHUB_WORKSPACE}/${{ env.PROJECT_FILE }}/Artifacts/Maps"
+          echo "Source: $SRC_DIR"
+          echo "Destination: $DEST_DIR"
+          if [ -d "$SRC_DIR" ]; then
+            mkdir -p "$DEST_DIR"
+            cp -a "$SRC_DIR/." "$DEST_DIR/" || true
+            echo "Files copied to $DEST_DIR:"
+            ls -la "$DEST_DIR" || true
+          else
+            echo "WARNING: source map dir not found: $SRC_DIR"
+          fi
+          echo "Contents of $GITHUB_WORKSPACE/${{ env.PROJECT_FILE }}:"
+          ls -R "$GITHUB_WORKSPACE/${{ env.PROJECT_FILE }}" || true
+
+      - name: Zip LogicApp Folder
+        run: |
+          cd "$GITHUB_WORKSPACE"
+          zip -r "${{ env.PROJECT_FILE }}.zip" "${{ env.PROJECT_FILE }}" -q || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drop
+          path: ${{ env.PROJECT_FILE }}.zip
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: package
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: drop
+          path: .
+
+      - name: Azure login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy Workflows via zip deploy
+        run: |
+          ZIP="${{ github.workspace }}/${{ env.PROJECT_FILE }}.zip"
+          echo "Deploying $ZIP to function app ${{ env.LOGICAPP_NAME }}"
+          az functionapp deployment source config-zip --resource-group "${{ env.RESOURCE_GROUP }}" --name "${{ env.LOGICAPP_NAME }}" --src "$ZIP"
+
+      - name: Apply App Settings
+        run: |
+          az functionapp config appsettings set --resource-group "${{ env.RESOURCE_GROUP }}" --name "${{ env.LOGICAPP_NAME }}" --settings \
+            APP_KIND="${{ secrets.APP_KIND }}" \
+            APPLICATIONINSIGHTS_CONNECTION_STRING="${{ secrets.APPLICATIONINSIGHTS_CONNECTION_STRING }}" \
+            AZFUNC_EXTBUNDLE_ID="${{ secrets.AZFUNC_EXTBUNDLE_ID }}" \
+            AZFUNC_EXTBUNDLE_VER="${{ secrets.AZFUNC_EXTBUNDLE_VER }}" \
+            AZWEBJOBS_STORAGE="${{ secrets.AZWEBJOBS_STORAGE }}" \
+            ENVIRONMENT="${{ secrets.ENVIRONMENT }}" \
+            FUNCTIONS_EXTENSION_VERSION="${{ secrets.FUNCTIONS_EXTENSION_VERSION }}" \
+            FUNCTIONS_INPROC_NET8_ENABLED="${{ secrets.FUNCTIONS_INPROC_NET8_ENABLED }}" \
+            FUNCTIONS_WORKER_RUNTIME="${{ secrets.FUNCTIONS_WORKER_RUNTIME }}" \
+            LOGIC_APPS_POWERSHELL_VERSION="${{ secrets.LOGIC_APPS_POWERSHELL_VERSION }}" \
+            WEBSITE_CONTENTAZUREFILECONNECTIONSTRING="DefaultEndpointsProtocol=https;AccountName=${{ secrets.STORAGE_ACCOUNT_NAME }};AccountKey=${{ secrets.STORAGE_ACCOUNT_KEY }};EndpointSuffix=core.windows.net" \
+            WEBSITE_CONTENTSHARE="${{ secrets.WEBSITE_CONTENTSHARE }}" \
+            WEBSITE_NODE_DEFAULT_VERSION="${{ secrets.WEBSITE_NODE_DEFAULT_VERSION }}" \
+            WEBSITE_SKIP_CONTENTSHARE_VALIDATION="${{ secrets.WEBSITE_SKIP_CONTENTSHARE_VALIDATION }}" \
+            Workflows.temp.FlowState="${{ secrets.WORKFLOWS_TEMP_FLOWSTATE }}" \
+            SAP_Receipt_BaseUrl="${{ secrets.SAP_RECEIPT_BASEURL }}" \
+            WellsFargo_Equipment_BaseUrl="${{ secrets.WELLSFARGO_EQUIPMENT_BASEURL }}" \
+            Ocp-Apim-Subscription-Key="${{ secrets.OCP_APIM_SUBSCRIPTION_KEY }}" \
+            serviceBus_connectionString="${{ secrets.SERVICEBUS_CONNECTIONSTRING }}" \
+            APIM-Access-TokenURL="${{ secrets.APIM_ACCESS_TOKENURL }}" \
+            APIM-Access-Token-Credential="${{ secrets.APIM_ACCESS_TOKEN_CREDENTIAL }}"

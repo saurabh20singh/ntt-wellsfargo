@@ -1,0 +1,61 @@
+name: LogicApp QA Workbook Deployment
+
+on:
+  workflow_dispatch:
+
+env:
+  RESOURCE_GROUP: ${{ secrets.RESOURCE_GROUP }}
+
+jobs:
+  deploy_workbook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v1
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy Workbook via ARM
+        run: |
+          set -e
+
+          az account set --subscription "${{ secrets.SUBSCRIPTION_ID }}"
+
+          WORKBOOK_NAME=$(uuidgen)
+          echo "Generated Workbook Name (GUID): $WORKBOOK_NAME"
+
+          WORKBOOK_FILE="$GITHUB_WORKSPACE/WorkBook/LogicApps.workbook.json"
+
+          if [ ! -f "$WORKBOOK_FILE" ]; then
+            echo "Workbook JSON not found!"
+            exit 1
+          fi
+
+          LOGICAPP_NAME="${{ secrets.LOGICAPP_NAME }}"
+          echo "Injecting LogicAppName: $LOGICAPP_NAME into workbook JSON"
+          TMP_WORKBOOK="$GITHUB_WORKSPACE/workbook-temp.json"
+          sed "s|\${logicAppName}|$LOGICAPP_NAME|g" "$WORKBOOK_FILE" > "$TMP_WORKBOOK" || cp "$WORKBOOK_FILE" "$TMP_WORKBOOK"
+          SERIALIZED_DATA=$(cat "$TMP_WORKBOOK" | jq -c .)
+
+          APP_INSIGHTS_NAME="${{ secrets.APP_INSIGHTS_NAME }}"
+          if [ -z "$APP_INSIGHTS_NAME" ]; then
+            echo "ERROR: appInsightsName secret is not set"
+            exit 1
+          fi
+          echo "Using Application Insights: $APP_INSIGHTS_NAME"
+
+          az deployment group create \
+            --resource-group "${{ secrets.RESOURCE_GROUP }}" \
+            --template-file "$GITHUB_WORKSPACE/workbook-deploy.json" \
+            --parameters \
+              workbookName="$WORKBOOK_NAME" \
+              subscriptionId="${{ secrets.SUBSCRIPTION_ID }}" \
+-              resourceGroupName="${{ secrets.RESOURCE_GROUP }}" \
++              resourceGroupName="${{ secrets.RESOURCE_GROUP }}" \
+               location="${{ secrets.LOCATION }}" \
+               displayName="${{ secrets.WORKBOOK_DISPLAY_NAME }}" \
+               serializedData="$SERIALIZED_DATA" \
+               logicAppName="${{ secrets.LOGICAPP_NAME }}" \
+               appInsightsName="$APP_INSIGHTS_NAME"

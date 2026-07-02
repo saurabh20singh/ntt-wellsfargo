@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "workbookName": { "type": "string" },
+    "location": { "type": "string" },
+    "displayName": { "type": "string" },
+    "serializedData": { "type": "string" },
+    "subscriptionId": { "type": "string" },
+    "resourceGroupName": { "type": "string" }, 
+    "appInsightsName": {
+      "type": "string"
+    },
+    "logicAppName": {
+      "type": "string"
+    }
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/workbooks",
+      "apiVersion": "2022-04-01",
+      "name": "[parameters('workbookName')]",
+      "location": "[parameters('location')]",
+      "kind": "shared",
+      "properties": {
+        "sourceId": "[concat('/subscriptions/', parameters('subscriptionId'), '/resourceGroups/', parameters('resourceGroupName'), '/providers/microsoft.insights/components/', parameters('appInsightsName'))]",
+        "displayName": "[parameters('displayName')]",
+        "serializedData": "[parameters('serializedData')]",
+        "version": "1.0",
+        "category": "workbook"
+      }
+    }
+  ]
+}

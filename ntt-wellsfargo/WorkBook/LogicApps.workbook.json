@@ -1,0 +1,51 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "// ===============================\r\n// CONFIGURATION\r\n// ===============================\r\nlet LogicAppName = \"${logicAppName}\";\r\n\r\n// ===============================\r\n// BASE RUN DATA\r\n// ===============================\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| where cloud_RoleName == LogicAppName\r\n| extend\r\n    RunStatus = tostring(customDimensions[\"prop__status\"])\r\n| where RunStatus in (\"Succeeded\", \"Failed\", \"Cancelled\")\r\n| summarize RunCount = count() by RunStatus",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components",
+        "visualization": "piechart",
+        "chartSettings": {
+          "showLegend": true,
+          "seriesLabelSettings": [
+            {
+              "seriesName": "Failed",
+              "label": "Failed",
+              "color": "red"
+            },
+            {
+              "seriesName": "Succeeded",
+              "label": "Success",
+              "color": "green"
+            }
+          ]
+        }
+      },
+      "name": "query - 1"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "// ===============================\r\n// CONFIGURATION\r\n// ===============================\r\nlet LogicAppName = \"${logicAppName}\";\r\n\r\n// ===============================\r\n// BASE WORKFLOW RUN DATA (SAFE)\r\n// ===============================\r\nlet BaseRuns =\r\ntraces\r\n| where operation_Name == \"FlowRunLastJob\"\r\n| where cloud_RoleName == LogicAppName\r\n| extend\r\n    RunStatus = tostring(customDimensions[\"prop__status\"]),\r\n    RunId     = tostring(customDimensions[\"prop__flowRunSequenceId\"]),\r\n    RunDate   = bin(timestamp, 1d)\r\n| project\r\n    timestamp,\r\n    RunDate,\r\n    LogicApp = cloud_RoleName,\r\n    RunId,\r\n    RunStatus;\r\n\r\n// ===============================\r\n// SECTION 1: OVERVIEW METRICS\r\n// ===============================\r\nBaseRuns\r\n| summarize\r\n    TotalRuns = count(),\r\n    Succeeded = countif(RunStatus == \"Succeeded\"),\r\n    Failed    = countif(RunStatus == \"Failed\"),\r\n    Cancelled = countif(RunStatus == \"Cancelled\")\r\n| extend Section = \"Overview\"\r\n| project Section, TotalRuns, Succeeded, Failed, Cancelled\r\n\r\n| union (\r\n\r\n// ===============================\r\n// SECTION 2: DAILY EXECUTION TREND\r\n// ===============================\r\nBaseRuns\r\n| summarize Count = count() by RunDate, RunStatus\r\n| extend Section = \"DailyTrend\"\r\n| project Section, RunDate, RunStatus, Count\r\n\r\n)\r\n\r\n",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "queryType": 0,
+        "resourceType": "microsoft.insights/components"
+      },
+      "name": "query - 1"
+    }
+  ],
+  "isLocked": false,
+  "fallbackResourceIds": []
+}

@@ -1,0 +1,6 @@
+{
+	"Environment": {
+		"type": "String",
+		"value": "@appsetting('Environment')"
+	}
+}

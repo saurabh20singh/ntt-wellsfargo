@@ -1,0 +1,16 @@
+{
+	"agentConnections": {},
+	"managedApiConnections": {},
+	"serviceProviderConnections": {
+		"serviceBus": {
+			"displayName": "sapwellsfargo-sbconn-string",
+			"parameterSetName": "connectionString",
+			"parameterValues": {
+				"connectionString": "@appsetting('serviceBus_connectionString')"
+			},
+			"serviceProvider": {
+				"id": "/serviceProviders/serviceBus"
+			}
+		}
+	}
+}

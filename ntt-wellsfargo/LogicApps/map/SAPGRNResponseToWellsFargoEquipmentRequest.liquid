@@ -1,0 +1,23 @@
+{
+  "records": [
+  {% assign firstRecord = true %}
+  {% for item in content.GoodsmvtSet.Goodsmvt %}
+    {% if item.to_serial and item.to_serial.GoodsmvtSerial %}
+      {% for serial in item.to_serial.GoodsmvtSerial %}
+        {% if firstRecord == false %},{% endif %}
+        {
+          "po_number": "{{ item.CustPoNum }}",
+          "po_line": "{{ item.PoItem }}",
+          "serial_number": "{{ serial.Serialno }}",
+          "manufacturer_part_number": "{{ item.MfrPartNo }}",
+		  "mac5_location": "{{ item.MacField }}",
+          "building_number": "",
+          "state": "In stock",
+          "substate": "Available"
+        }
+        {% assign firstRecord = false %}
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+  ]
+}
